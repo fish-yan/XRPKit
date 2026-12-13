@@ -19,14 +19,14 @@ enum PrivateKeyType {
     case nonHd
 }
 
-internal struct PrivateKey {
+public struct PrivateKey {
     internal let raw: Data
     internal let chainCode: Data
     internal let index: UInt32
     internal let coin: Coin
     private var keyType: PrivateKeyType
     
-    internal init(seed: Data, coin: Coin) {
+    internal init(seed: Data, coin: Coin = .bitcoin) {
         let output = try! Data(CryptoSwift.HMAC(key: "Bitcoin seed".data(using: .ascii)!.cryptoBytes, variant: .sha512).authenticate(seed.cryptoBytes))
         self.raw = output[0..<32]
         self.chainCode = output[32..<64]
@@ -43,7 +43,15 @@ internal struct PrivateKey {
         self.keyType = .hd
     }
     
-    internal var publicKey: Data {
+    public init(privateKey: Data) {
+        self.raw = privateKey
+        self.chainCode = Data()
+        self.index = 0
+        self.coin = .bitcoin
+        self.keyType = .hd
+    }
+    
+    public var publicKey: Data {
         var _data = raw
         let ctx = secp256k1_context_create(UInt32(SECP256K1_CONTEXT_SIGN))!
         let data = try! Data(SECP256K1.derivePublicKey(ctx: ctx, secretKey: _data.getPointer()).compressed)
